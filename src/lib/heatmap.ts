@@ -62,6 +62,13 @@ export function focusByDay(sessions: readonly FocusSession[]): Map<string, numbe
   return byDay
 }
 
+/** Sessions with any time on the local day of `day` (so midnight-spanning ones show on both days), oldest first. */
+export function sessionsOnDay(sessions: readonly FocusSession[], day: Date): FocusSession[] {
+  const from = startOfDay(day).getTime()
+  const to = addDays(startOfDay(day), 1).getTime()
+  return sessions.filter((s) => s.start < to && (s.end > from || s.start >= from)).sort((a, b) => a.start - b.start)
+}
+
 export interface HeatmapCell {
   key: string
   date: Date

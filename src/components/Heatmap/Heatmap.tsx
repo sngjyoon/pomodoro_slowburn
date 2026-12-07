@@ -1,6 +1,9 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { BreakdownRow, TagFilter } from '../../lib/breakdown'
-import { WEEKS, formatDuration, type Heatmap as HeatmapData, type HeatmapCell } from '../../lib/heatmap'
+import { WEEKS, formatDuration, sessionsOnDay, type Heatmap as HeatmapData, type HeatmapCell } from '../../lib/heatmap'
+import type { FocusSession } from '../../lib/sessions'
+import type { Tag } from '../../lib/tags'
+import { DayLog } from './DayLog'
 import { TagBreakdown } from './TagBreakdown'
 import './Heatmap.css'
 
@@ -33,9 +36,13 @@ interface Props {
   breakdown: BreakdownRow[]
   filter: TagFilter
   onFilter: (filter: TagFilter) => void
+  /** The sessions the heatmap is built from (tagged, filtered). */
+  sessions: readonly FocusSession[]
+  tags: Tag[]
+  onDeleteSession: (id: string) => void
 }
 
-export function Heatmap({ data, todayKey, breakdown, filter, onFilter }: Props) {
+export function Heatmap({ data, todayKey, breakdown, filter, onFilter, sessions, tags, onDeleteSession }: Props) {
   const filterName = filter === null ? null : (breakdown.find((r) => r.key === filter)?.name ?? null)
   const panelRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -46,6 +53,12 @@ export function Heatmap({ data, todayKey, breakdown, filter, onFilter }: Props) 
   const todayIndex = cells.findIndex((c) => c?.key === todayKey)
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
   const tabIndex = activeIndex !== null && cells[activeIndex] ? activeIndex : todayIndex
+
+  // Selecting a day lists its sessions below the grid.
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const selected = cells.find((c) => c?.key === selectedKey) ?? null
+  const daySessions = selected ? sessionsOnDay(sessions, selected.date) : []
+  const toggleDay = (cell: HeatmapCell) => setSelectedKey((k) => (k === cell.key ? null : cell.key))
 
   // Size cells in whole pixels so every square renders identically, filling the card's width.
   const daysRef = useRef<HTMLDivElement>(null)
@@ -78,6 +91,14 @@ export function Heatmap({ data, todayKey, breakdown, filter, onFilter }: Props) 
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      const cell = cells[tabIndex]
+      if (cell) {
+        e.preventDefault()
+        toggleDay(cell)
+      }
+      return
+    }
     const step = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[e.key]
     if (step === undefined) return
     e.preventDefault()
@@ -134,7 +155,7 @@ export function Heatmap({ data, todayKey, breakdown, filter, onFilter }: Props) 
           <div
             className="heatmap-cells"
             role="group"
-            aria-label="Daily focus time, use arrow keys to move between days"
+            aria-label="Daily focus time, use arrow keys to move between days and Enter to list a day's sessions"
             onKeyDown={onKeyDown}
             onMouseLeave={() => setTip(null)}
           >
@@ -146,10 +167,16 @@ export function Heatmap({ data, todayKey, breakdown, filter, onFilter }: Props) 
                   className="cell"
                   data-level={cell.level}
                   data-today={cell.key === todayKey || undefined}
-                  role="img"
+                  data-selected={cell.key === selectedKey || undefined}
+                  role="button"
+                  aria-pressed={cell.key === selectedKey}
                   aria-label={describe(cell, filterName)}
                   tabIndex={i === tabIndex ? 0 : -1}
                   onMouseEnter={(e) => showTip(e.currentTarget, cell)}
+                  onClick={() => {
+                    setActiveIndex(i)
+                    toggleDay(cell)
+                  }}
                   onFocus={(e) => {
                     setActiveIndex(i)
                     showTip(e.currentTarget, cell)
@@ -166,6 +193,16 @@ export function Heatmap({ data, todayKey, breakdown, filter, onFilter }: Props) 
 
       {data.sessionCount === 0 && filter === null && (
         <p className="heatmap-empty">Finish a focus session and it lands here, one square per day.</p>
+      )}
+
+      {selected && (
+        <DayLog
+          date={selected.date}
+          sessions={daySessions}
+          tags={tags}
+          onDelete={onDeleteSession}
+          onClose={() => setSelectedKey(null)}
+        />
       )}
 
       <TagBreakdown rows={breakdown} filter={filter} onFilter={onFilter} />

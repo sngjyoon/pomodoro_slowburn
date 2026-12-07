@@ -76,6 +76,7 @@ Keep logic in `src/lib/` as pure, tested functions. Components stay thin.
   - **Count early stops** (default on): when on, a focus phase stopped early still records its focused time.
 - All settings, including toggles, are editable only while the timer is `idle`. Disable the controls (not hide them) while a session is running or paused.
 - Phases: `idle → focus → break → focus …` (with `longBreak` replacing every 4th break when enabled).
+- "Skip break" ("Skip long break"), next to Stop during any break (running, paused, or waiting to start), ends the break and starts the next focus phase running right away, with the same tag. It needs an active tag, like starting focus. Without it, auto-start runs the full break.
 - **Never count down by summing `setInterval` ticks.** Store the phase's `endsAt` timestamp and derive remaining time from `Date.now()`. Background tabs throttle timers; timestamps stay correct.
 - Survive reloads: persist running state (`phase`, `endsAt` or `remainingMs` if paused) so a refresh resumes the timer.
 - At phase end: play a short sound and, if permission granted, show a browser `Notification`. Update `document.title` with the remaining time while running.
@@ -114,6 +115,7 @@ Keep logic in `src/lib/` as pure, tested functions. Components stay thin.
 - Month labels across the top, weekday labels (Mon/Wed/Fri) on the left, a "Less ▢▢▢▢▢ More" legend, and a headline like "412 sessions across 213 days in the last year" (sessions started in the window; days with a colored square). Filtered: "86 Teaching sessions across 54 days in the last year".
 - Hover/focus on a cell shows a tooltip: date + focused time (e.g. "Nov 15, 2026 — 2h 05m").
 - Cells are keyboard-focusable and have `aria-label`s.
+- Clicking a cell (or Enter/Space on it) selects that day and lists its sessions under the grid (time range, tag, duration, Delete), honoring the tag filter; a midnight-spanning session shows on both days. Selecting it again or "Close" hides the list. Delete asks for confirmation and removes the record for good (a later Import of an older backup brings it back). Editing sessions is not supported yet.
 
 ## Design
 

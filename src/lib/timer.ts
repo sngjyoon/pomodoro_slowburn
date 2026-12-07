@@ -158,6 +158,26 @@ export function start(state: TimerState, settings: Settings, now: number): Timer
   return { ...state, status: 'running', runStartedAt: now, pausedAt: null, phaseStartedAt: state.phaseStartedAt ?? now }
 }
 
+/** A break (running, paused, or waiting to start) can be skipped straight into focus, which needs a tag. */
+export function canSkipBreak(state: TimerState): boolean {
+  return state.status !== 'idle' && state.phase !== 'focus' && state.tag !== null
+}
+
+/** Ends the current break and starts the next focus phase now. No-op unless `canSkipBreak`. */
+export function skipBreak(state: TimerState, settings: Settings, now: number): TimerState {
+  if (!canSkipBreak(state)) return state
+  return {
+    ...IDLE,
+    tag: state.tag,
+    completedFocus: state.completedFocus,
+    status: 'running',
+    phase: 'focus',
+    durationMs: phaseDurationMs('focus', settings),
+    runStartedAt: now,
+    phaseStartedAt: now,
+  }
+}
+
 /** Pauses a running phase. No-op otherwise. */
 export function pause(state: TimerState, now: number): TimerState {
   if (state.status !== 'running') return state

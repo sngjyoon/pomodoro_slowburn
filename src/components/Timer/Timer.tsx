@@ -2,6 +2,7 @@ import { formatDuration } from '../../lib/heatmap'
 import {
   LONG_BREAK_EVERY,
   canChangeTag,
+  canSkipBreak,
   canStart,
   isAwaitingStart,
   needsTag,
@@ -34,6 +35,7 @@ interface Props {
   onStart: () => void
   onPause: () => void
   onStop: () => void
+  onSkipBreak: () => void
   onExport: () => Backup
   onImport: (text: string) => ImportResult
 }
@@ -107,6 +109,16 @@ export function Timer(props: Props) {
           {!idle && (
             <button type="button" className="btn btn-quiet" onClick={onStop}>
               Stop
+            </button>
+          )}
+          {!idle && timer.phase !== 'focus' && (
+            <button
+              type="button"
+              className="btn btn-quiet"
+              onClick={props.onSkipBreak}
+              disabled={!canSkipBreak(timer) || !selectedTag}
+            >
+              Skip {PHASE_NAMES[timer.phase].toLowerCase()}
             </button>
           )}
         </div>

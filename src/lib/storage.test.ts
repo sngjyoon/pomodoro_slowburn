@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { appendSessions, MIN_SESSION_MS, parseSessions } from './sessions'
+import { appendSessions, MIN_SESSION_MS, parseSessions, removeSession } from './sessions'
 import {
   KEYS,
   loadSessions,
@@ -106,5 +106,17 @@ describe('theme', () => {
     expect(loadTheme(memoryStore({ [KEYS.theme]: '{oops' }))).toBe('auto')
     expect(loadTheme(throwingStore)).toBe('auto')
     expect(loadTheme(null)).toBe('auto')
+  })
+})
+
+describe('removeSession', () => {
+  it('drops only the session with that id and leaves the input untouched', () => {
+    const list = parseSessions([
+      { id: 'a', start: 0, end: 60_000, focusedMs: 60_000, tag: 'study' },
+      { id: 'b', start: 0, end: 60_000, focusedMs: 60_000, tag: 'study' },
+    ])
+    expect(removeSession(list, 'a').map((s) => s.id)).toEqual(['b'])
+    expect(removeSession(list, 'missing')).toEqual(list)
+    expect(list).toHaveLength(2)
   })
 })

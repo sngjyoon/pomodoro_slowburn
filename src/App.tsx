@@ -21,7 +21,8 @@ export default function App() {
   // `now` matters only through `todayKey`.
   /* eslint-disable react-hooks/exhaustive-deps */
   const tagged = useMemo(() => taggedSessions(p.sessions, p.tags), [p.sessions, p.tags])
-  const heatmap = useMemo(() => buildHeatmap(filterSessions(tagged, filter), p.now), [tagged, filter, todayKey])
+  const visible = useMemo(() => filterSessions(tagged, filter), [tagged, filter])
+  const heatmap = useMemo(() => buildHeatmap(visible, p.now), [visible, todayKey])
   const breakdown = useMemo(() => tagBreakdown(p.sessions, p.tags, p.now), [p.sessions, p.tags, todayKey])
   /* eslint-enable react-hooks/exhaustive-deps */
   const todayMs = useMemo(() => focusByDay(tagged).get(todayKey) ?? 0, [tagged, todayKey])
@@ -51,10 +52,20 @@ export default function App() {
         onStart={p.start}
         onPause={p.pause}
         onStop={p.stop}
+        onSkipBreak={p.skipBreak}
         onExport={p.exportBackup}
         onImport={p.importBackup}
       />
-      <Heatmap data={heatmap} todayKey={todayKey} breakdown={breakdown} filter={filter} onFilter={setFilter} />
+      <Heatmap
+        data={heatmap}
+        todayKey={todayKey}
+        breakdown={breakdown}
+        filter={filter}
+        onFilter={setFilter}
+        sessions={visible}
+        tags={p.tags}
+        onDeleteSession={p.deleteSession}
+      />
     </main>
   )
 }

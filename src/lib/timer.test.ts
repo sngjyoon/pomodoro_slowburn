@@ -3,6 +3,7 @@ import {
   DEFAULT_SETTINGS,
   IDLE,
   canChangeTag,
+  canSkipBreak,
   canStart,
   canEditSettings,
   formatClock,
@@ -13,6 +14,7 @@ import {
   pause,
   remainingMs,
   setTag,
+  skipBreak,
   start,
   stop,
   tick,
@@ -239,5 +241,35 @@ describe('tag required to start', () => {
   it('resumes a paused focus phase regardless', () => {
     const paused = pause(start(READY, settings(), T0), T0 + M)
     expect(canStart(paused)).toBe(true)
+  })
+})
+
+describe('skipBreak', () => {
+  const focusDone = (over: Partial<Settings> = {}) => tick(start(READY, settings(over), T0), settings(over), T0 + 25 * M).state
+
+  it('starts focus right away from a running break (auto-start on)', () => {
+    const s = settings({ autoStart: true })
+    const onBreak = focusDone({ autoStart: true })
+    expect(onBreak).toMatchObject({ status: 'running', phase: 'break' })
+    const next = skipBreak(onBreak, s, T0 + 26 * M)
+    expect(next).toMatchObject({ status: 'running', phase: 'focus', tag: 'study', completedFocus: 1, phaseStartedAt: T0 + 26 * M })
+    expect(remainingMs(next, T0 + 26 * M)).toBe(25 * M)
+  })
+
+  it('skips a break that is waiting to start or paused', () => {
+    const waiting = focusDone()
+    expect(isAwaitingStart(waiting)).toBe(true)
+    expect(skipBreak(waiting, settings(), T0 + 30 * M)).toMatchObject({ status: 'running', phase: 'focus' })
+    const paused = pause(start(waiting, settings(), T0 + 26 * M), T0 + 27 * M)
+    expect(skipBreak(paused, settings(), T0 + 28 * M)).toMatchObject({ status: 'running', phase: 'focus' })
+  })
+
+  it('does nothing during focus, when idle, or without a tag', () => {
+    const focusing = start(READY, settings(), T0)
+    expect(canSkipBreak(focusing)).toBe(false)
+    expect(skipBreak(focusing, settings(), T0 + M)).toBe(focusing)
+    expect(canSkipBreak(READY)).toBe(false)
+    const untagged = { ...focusDone(), tag: null }
+    expect(skipBreak(untagged, settings(), T0 + 30 * M)).toBe(untagged)
   })
 })

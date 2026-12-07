@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { buildBackup, mergeHistory, parseBackup, type Backup } from '../lib/backup'
-import { appendSessions, type FocusSession } from '../lib/sessions'
+import { appendSessions, removeSession, type FocusSession } from '../lib/sessions'
 import {
   loadSessions,
   loadSettings,
@@ -21,6 +21,7 @@ import {
   normalizeSettings,
   pause as pauseTimer,
   setTag as setTimerTag,
+  skipBreak as skipTimerBreak,
   start as startTimer,
   stop as stopTimer,
   tick,
@@ -43,10 +44,12 @@ export interface Pomodoro {
   selectTag: (id: string | null) => void
   addTag: (name: string) => AddTagResult
   removeTag: (id: string) => void
+  deleteSession: (id: string) => void
   updateSettings: (patch: Partial<Settings>) => void
   start: () => void
   pause: () => void
   stop: () => void
+  skipBreak: () => void
   exportBackup: () => Backup
   importBackup: (text: string) => ImportResult
 }
@@ -136,6 +139,8 @@ export function usePomodoro(): Pomodoro {
     [selectTag],
   )
 
+  const deleteSession = useCallback((id: string) => setSessions((prev) => removeSession(prev, id)), [])
+
   const updateSettings = useCallback((patch: Partial<Settings>) => {
     if (!canEditSettings(timerRef.current)) return
     setSettings((prev) => normalizeSettings({ ...prev, ...patch }))
@@ -163,6 +168,16 @@ export function usePomodoro(): Pomodoro {
     commit(stopTimer(timerRef.current, settingsRef.current, t), { silent: true })
   }, [commit])
 
+  const skipBreak = useCallback(() => {
+    // Same rule as start(): the next focus phase needs a tag that still exists.
+    if (!tagsRef.current.some((tag) => tag.id === timerRef.current.tag && !tag.archived)) return
+    const t = Date.now()
+    setNow(t)
+    // Settle a break that already ended (e.g. the tab slept) before skipping.
+    const result = tick(timerRef.current, settingsRef.current, t)
+    commit({ ...result, state: skipTimerBreak(result.state, settingsRef.current, t) }, { silent: true })
+  }, [commit])
+
   const exportBackup = useCallback(
     () => buildBackup({ sessions: sessionsRef.current, tags: tagsRef.current }, Date.now()),
     [],
@@ -188,10 +203,12 @@ export function usePomodoro(): Pomodoro {
     selectTag,
     addTag,
     removeTag,
+    deleteSession,
     updateSettings,
     start,
     pause,
     stop,
+    skipBreak,
     exportBackup,
     importBackup,
   }

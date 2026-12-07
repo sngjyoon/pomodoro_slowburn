@@ -1,6 +1,6 @@
 // Runs with TZ=America/New_York (see vite.config.ts) so DST cases are real.
 import { describe, expect, it } from 'vitest'
-import { WEEKS, addDays, buildHeatmap, dayKey, focusByDay, formatDuration, isActiveDay, levelFor } from './heatmap'
+import { WEEKS, addDays, buildHeatmap, dayKey, focusByDay, formatDuration, isActiveDay, levelFor, sessionsOnDay } from './heatmap'
 import type { FocusSession } from './sessions'
 
 const M = 60_000
@@ -176,5 +176,21 @@ describe('buildHeatmap', () => {
     // Window starts Sunday 2025-11-23; December's first Sunday (12-07) is column 2.
     const h = buildHeatmap([], at(2026, 11, 25, 12))
     expect(h.months[0]).toEqual({ col: 2, label: 'Dec' })
+  })
+})
+
+describe('sessionsOnDay', () => {
+  const late = session(at(2026, 11, 14, 23, 40), at(2026, 11, 15, 0, 20))
+  const morning = session(at(2026, 11, 15, 9), at(2026, 11, 15, 9, 25))
+  const atMidnight = session(at(2026, 11, 16, 0), at(2026, 11, 16, 0), 0)
+  const all = [morning, atMidnight, late]
+
+  it('lists sessions with time on that local day, oldest first, including midnight-spanning ones', () => {
+    expect(sessionsOnDay(all, new Date(2026, 10, 15))).toEqual([late, morning])
+    expect(sessionsOnDay(all, new Date(2026, 10, 14))).toEqual([late])
+  })
+
+  it('puts a zero-length session at midnight on the day it starts', () => {
+    expect(sessionsOnDay(all, new Date(2026, 10, 16))).toEqual([atMidnight])
   })
 })

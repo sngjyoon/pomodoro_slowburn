@@ -128,6 +128,12 @@
 .cell-empty {
   background: transparent;
 }
+.heatmap-cells .cell {
+  cursor: pointer;
+}
+.heatmap-cells .cell[data-selected] {
+  box-shadow: 0 0 0 2px var(--text-muted);
+}
 .heatmap-cells .cell:focus-visible {
   box-shadow: 0 0 0 2px var(--text);
 }
@@ -150,6 +156,58 @@
   font-weight: 500;
   white-space: nowrap;
   pointer-events: none;
+}
+
+/* ---- Sessions on the selected day ---- */
+
+.daylog {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+.daylog-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.daylog-header h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.daylog-empty {
+  margin: var(--space-2) 0 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+.daylog-list {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.daylog-row {
+  display: grid;
+  grid-template-columns: minmax(10em, auto) minmax(0, 1fr) 5.5em auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 6px 0;
+  font-size: 0.875rem;
+}
+.daylog-time,
+.daylog-duration {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+.daylog-tag {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.daylog-duration {
+  text-align: right;
 }
 
 /* ---- Breakdown by tag ---- */

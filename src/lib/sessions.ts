@@ -48,3 +48,8 @@ export function appendSessions(
   const kept = added.filter((s) => s.focusedMs >= MIN_SESSION_MS).map((s) => ({ id: makeId(), ...s }))
   return kept.length ? [...existing, ...kept] : [...existing]
 }
+
+/** Returns a new list without the session with this id. */
+export function removeSession(existing: readonly FocusSession[], id: string): FocusSession[] {
+  return existing.filter((s) => s.id !== id)
+}

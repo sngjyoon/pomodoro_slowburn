@@ -110,9 +110,13 @@
   background: transparent;
   color: var(--text-muted);
 }
-.btn-quiet:hover {
+.btn-quiet:hover:not(:disabled) {
   background: var(--surface-2);
   color: var(--text);
+}
+.btn-quiet:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .timer-today {
